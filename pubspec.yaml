@@ -1,0 +1,39 @@
+name: studyspark
+description: Smart Study & Exam Companion App
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.1
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  shared_preferences: ^2.2.3
+  file_picker: ^8.0.3
+  image_picker: ^1.1.2
+  google_fonts: ^6.2.1
+  flutter_localizations:
+    sdk: flutter
+  uuid: ^4.4.0
+  pdf: ^3.11.1
+  image: ^4.2.0
+  share_plus: ^10.1.4
+  path_provider: ^2.1.4
+  crypto: ^3.0.3
+  url_launcher: ^6.3.0
+  flutter_local_notifications: ^21.0.0
+  timezone: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
