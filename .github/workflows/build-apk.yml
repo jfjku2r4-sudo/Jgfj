@@ -51,6 +51,16 @@ jobs:
           rm -rf test
 
       # مفتاح توقيع ثابت: يسمح بتحديث التطبيق فوق النسخة القديمة دون حذفها (وتبقى بياناتك)
+      # بدون إذن INTERNET في نسخة release يفشل أي اتصال بالشبكة (يظهر كأن الإنترنت مقطوع)
+      - name: Ensure INTERNET permission
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          if ! grep -q "android.permission.INTERNET" "$M"; then
+            sed -i '0,/<application/s//<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' "$M"
+          fi
+          grep -n "INTERNET" "$M"
+
       - name: Restore fixed signing key
         run: |
           mkdir -p ~/.android
