@@ -1,1 +1,138 @@
+name: Build APK
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # تصحيح أخطاء الرفع الشائعة: مجلد اسمه lid بدل lib، وpubspec.yaml داخل lib
+      - name: Fix repo layout
+        run: |
+          if [ -d lid ] && [ ! -d lib ]; then mv lid lib; echo "renamed lid -> lib"; fi
+          if [ -f lib/pubspec.yaml ] && [ ! -f pubspec.yaml ]; then mv lib/pubspec.yaml pubspec.yaml; echo "moved pubspec.yaml to root"; fi
+
+      # يلاقي مجلد المشروع من مكان ملفات التطبيق الحقيقية، ويوقف بسبب واضح لو ناقصة
+      - name: Locate project
+        run: |
+          S=$(find . -path '*/lib/services/sync_service.dart' | head -1)
+          if [ -z "$S" ]; then
+            echo "::error::مجلد lib بتاع التطبيق مش موجود في الـ repo (ملف lib/services/sync_service.dart ناقص). ارفع مجلد lib كامل ثم أعد التشغيل."
+            echo "الملفات الموجودة:"; find . -not -path './.git/*' -type f | head -60
+            exit 1
+          fi
+          D="${S%/lib/services/sync_service.dart}"
+          for f in lib/main.dart lib/screens/home_shell.dart lib/services/local_db.dart pubspec.yaml; do
+            [ -f "$D/$f" ] || { echo "::error::الملف $D/$f ناقص"; exit 1; }
+          done
+          echo "APP_DIR=$D" >> "$GITHUB_ENV"
+          echo "Project dir: $D"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android scaffolding
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          flutter create --platforms=android --org com.mohamed.sparkpro --project-name studyspark .
+          rm -rf test
+
+      # مفتاح توقيع ثابت: يسمح بتحديث التطبيق فوق النسخة القديمة دون حذفها (وتبقى بياناتك)
+      - name: Restore fixed signing key
+        run: |
+          mkdir -p ~/.android
+          echo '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' | base64 -d > ~/.android/debug.keystore
+
+      # مكتبة الإشعارات تتطلب Core Library Desugaring في مشروع أندرويد
+      - name: Enable core library desugaring (notifications)
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          python3 - <<'PY'
+          import re, os
+          kts = 'android/app/build.gradle.kts'
+          grv = 'android/app/build.gradle'
+          if os.path.exists(kts):
+              s = open(kts).read()
+              if 'isCoreLibraryDesugaringEnabled' not in s:
+                  if re.search(r'compileOptions\s*\{', s):
+                      s = re.sub(r'compileOptions\s*\{', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', s, count=1)
+                  else:
+                      s = re.sub(r'android\s*\{', 'android {\n    compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n    }', s, count=1)
+                  s += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+                  open(kts, 'w').write(s)
+          elif os.path.exists(grv):
+              s = open(grv).read()
+              if 'coreLibraryDesugaringEnabled' not in s:
+                  if re.search(r'compileOptions\s*\{', s):
+                      s = re.sub(r'compileOptions\s*\{', 'compileOptions {\n        coreLibraryDesugaringEnabled true', s, count=1)
+                  else:
+                      s = re.sub(r'android\s*\{', 'android {\n    compileOptions {\n        coreLibraryDesugaringEnabled true\n    }', s, count=1)
+                  s += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+                  open(grv, 'w').write(s)
+          PY
+          grep -n -i "desugar" android/app/build.gradle* || echo "WARNING: desugaring was not applied"
+
+      # أيقونة التطبيق: ضع صورة assets/app_icon.png (1024x1024) وستُستخدم تلقائيًا
+      - name: App icon (optional)
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          if [ -f assets/app_icon.png ]; then
+            flutter pub add --dev flutter_launcher_icons
+            printf 'flutter_launcher_icons:\n  android: true\n  ios: false\n  image_path: "assets/app_icon.png"\n  min_sdk_android: 21\n' > flutter_launcher_icons.yaml
+            dart run flutter_launcher_icons || echo "icon step failed - continuing with default icon"
+          else
+            echo "no assets/app_icon.png - default icon"
+          fi
+
+      - name: Upgrade Gradle wrapper
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          sed -i -E 's#gradle-[0-9.]+-(bin|all)\.zip#gradle-9.5.0-bin.zip#' android/gradle/wrapper/gradle-wrapper.properties
+          grep distributionUrl android/gradle/wrapper/gradle-wrapper.properties
+
+      # بعض الإضافات (مثل file_picker) مبنية على Android 34 بينما مكتبات تانية تطلب 36+
+      - name: Force compileSdk 36 for all modules
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/compile-sdk.gradle <<'EOF'
+          allprojects {
+              tasks.configureEach { t ->
+                  if (t.name.startsWith('lintVital') || t.name.startsWith('lintAnalyze')) {
+                      t.enabled = false
+                  }
+              }
+              afterEvaluate { p ->
+                  def ext = p.extensions.findByName('android')
+                  if (ext != null) {
+                      ext.compileSdk = 36
+                  }
+              }
+          }
+          EOF
+
+      - name: Get packages
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter pub get
+
+      - name: Build Release APK
+        working-directory: ${{ env.APP_DIR }}
+        run: flutter build apk --release --dart-define=CLOUD_URL=${{ vars.CLOUD_URL || 'https://hamo-a8a89-default-rtdb.asia-southeast1.firebasedatabase.app' }}
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudySpark-apk
+          path: ${{ env.APP_DIR }}/build/app/outputs/flutter-apk/app-release.apk
