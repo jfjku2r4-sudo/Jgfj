@@ -66,7 +66,10 @@ class ContentEngine {
   static String errText(Object e, bool ar) {
     final s = e.toString();
     if (e is SocketException || s.contains('SocketException') || s.contains('ClientException')) {
-      return ar ? '⚠️ لا يوجد اتصال بالإنترنت.' : '⚠️ No internet connection.';
+      final d = s.length > 170 ? s.substring(0, 170) : s;
+      return ar
+          ? '⚠️ تعذّر الاتصال بالخادم. تأكد من الإنترنت ثم أعد المحاولة.\n($d)'
+          : '⚠️ Could not reach the server. Check your internet and retry.\n($d)';
     }
     if (e is TimeoutException) {
       return ar ? '⚠️ انتهت مهلة الاتصال. حاول مرة أخرى.' : '⚠️ Request timed out. Try again.';
