@@ -1,1 +1,38 @@
-
+{
+  "rules": {
+    "users": {
+      "$code": {
+        ".read": true,
+        ".write": "!data.exists()",
+        ".validate": "newData.hasChildren(['code', 'name']) && newData.child('code').val() == $code"
+      }
+    },
+    "inbox": {
+      "$code": {
+        ".read": true,
+        "$msg": {
+          ".write": "!data.exists() || !newData.exists()",
+          ".validate": "newData.hasChildren(['from', 'body', 'ts']) && newData.child('body').isString() && newData.child('body').val().length < 5000"
+        }
+      }
+    },
+    "avatars": {
+      "$code": {
+        ".read": true,
+        ".write": "$code.matches(/^[A-Z][A-Z]-[0-9]+$/)",
+        ".validate": "newData.isString() && newData.val().length < 40000"
+      }
+    },
+    "verified": {
+      ".read": true,
+      ".write": false
+    },
+    "comments": {
+      ".read": true,
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['name', 'code', 'text', 'ts']) && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 600 && newData.child('name').isString() && newData.child('name').val().length <= 80"
+      }
+    }
+  }
+}
