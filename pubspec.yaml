@@ -20,7 +20,7 @@ dependencies:
     sdk: flutter
   uuid: ^4.4.0
   pdf: ^3.11.1
-  image: ^4.2.0
+  image: 4.5.4
   share_plus: ^10.1.4
   path_provider: ^2.1.4
   crypto: ^3.0.3
@@ -37,3 +37,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/
+
+# تثبيت إصدارات متوافقة: image 4.11 يحتاج archive أحدث من 4.0.9 ولا يتوافق معه
+dependency_overrides:
+  archive: 4.0.9
